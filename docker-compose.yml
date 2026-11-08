@@ -1,0 +1,70 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: hotel-notebook-db
+    environment:
+      POSTGRES_USER: hotel
+      POSTGRES_PASSWORD: hotel
+      POSTGRES_DB: hotel_notebook
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hotel -d hotel_notebook"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  migrate:
+    image: migrate/migrate:v4.17.1
+    volumes:
+      - ./migrations:/migrations:ro
+    command:
+      [
+        "-path=/migrations",
+        "-database=postgres://hotel:hotel@postgres:5432/hotel_notebook?sslmode=disable",
+        "up",
+      ]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    build: .
+    container_name: hotel-notebook-api
+    ports:
+      - "8080:8080"
+    environment:
+      APP_PORT: "8080"
+      DATABASE_URL: postgres://hotel:hotel@postgres:5432/hotel_notebook?sslmode=disable
+      JWT_SECRET: ${JWT_SECRET:-change-me-in-local-env}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: ./web
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:8080}
+    container_name: hotel-notebook-web
+    ports:
+      - "3000:80"
+    depends_on:
+      - api
+
+  # Не стартует при обычном `up` (profile test). Go на хосте не нужен.
+  test:
+    image: golang:1.26-alpine
+    working_dir: /src
+    volumes:
+      - ./:/src
+      - go-mod-cache:/go/pkg/mod
+    command: ["go", "test", "./..."]
+    profiles: ["test"]
+
+volumes:
+  pgdata:
+  go-mod-cache:

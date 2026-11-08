@@ -1,0 +1,30 @@
+# secrets / local env
+.env
+.env.local
+*.pem
+
+# Go
+bin/
+dist/
+*.exe
+*.test
+*.out
+coverage.out
+vendor/
+
+# Node / frontend
+web/node_modules/
+web/dist/
+web/.vite/
+npm-debug.log*
+yarn-error.log*
+
+# IDE / OS
+.idea/
+.vscode/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Docker volumes / local data (если появятся)
+pgdata/
