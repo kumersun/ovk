@@ -1,15 +1,14 @@
-package auth
+package service
 
 import (
-	"errors"
 	"fmt"
 	"strconv"
 	"time"
 
+	"ovk-test/internal/model"
+
 	"github.com/golang-jwt/jwt/v5"
 )
-
-var ErrInvalidToken = errors.New("invalid token")
 
 type TokenManager struct {
 	secret []byte
@@ -38,20 +37,20 @@ func (m *TokenManager) ParseUserID(tokenStr string) (int64, error) {
 		return m.secret, nil
 	})
 	if err != nil || !token.Valid {
-		return 0, ErrInvalidToken
+		return 0, model.ErrInvalidToken
 	}
 
 	claims, ok := token.Claims.(jwt.MapClaims)
 	if !ok {
-		return 0, ErrInvalidToken
+		return 0, model.ErrInvalidToken
 	}
 	sub, err := claims.GetSubject()
 	if err != nil || sub == "" {
-		return 0, ErrInvalidToken
+		return 0, model.ErrInvalidToken
 	}
 	id, err := strconv.ParseInt(sub, 10, 64)
 	if err != nil {
-		return 0, ErrInvalidToken
+		return 0, model.ErrInvalidToken
 	}
 	return id, nil
 }

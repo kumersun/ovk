@@ -7,10 +7,11 @@ import (
 	"os"
 	"time"
 
-	"ovk-test/internal/auth"
 	"ovk-test/internal/db"
-	"ovk-test/internal/guest"
+	"ovk-test/internal/handler"
 	"ovk-test/internal/middleware"
+	"ovk-test/internal/repository"
+	"ovk-test/internal/service"
 )
 
 func main() {
@@ -41,9 +42,15 @@ func main() {
 	}
 	defer pool.Close()
 
-	tokens := auth.NewTokenManager(jwtSecret, 24*time.Hour)
-	authHandler := auth.NewHandler(auth.NewRepo(pool), tokens)
-	guestHandler := guest.NewHandler(guest.NewRepo(pool))
+	userRepo := repository.NewUserRepository(pool)
+	guestRepo := repository.NewGuestRepository(pool)
+
+	tokens := service.NewTokenManager(jwtSecret, 24*time.Hour)
+	authService := service.NewAuthService(userRepo, tokens)
+	guestService := service.NewGuestService(guestRepo)
+
+	authHandler := handler.NewAuthHandler(authService)
+	guestHandler := handler.NewGuestHandler(guestService)
 	requireAuth := middleware.Auth(tokens)
 
 	mux := http.NewServeMux()
@@ -62,11 +69,11 @@ func main() {
 	mux.Handle("PUT /guests/{id}", requireAuth(http.HandlerFunc(guestHandler.Update)))
 	mux.Handle("DELETE /guests/{id}", requireAuth(http.HandlerFunc(guestHandler.Delete)))
 
-	handler := withCORS(corsOrigin, mux)
+	root := withCORS(corsOrigin, mux)
 
 	addr := ":" + port
 	log.Printf("api listening on %s", addr)
-	if err := http.ListenAndServe(addr, handler); err != nil {
+	if err := http.ListenAndServe(addr, root); err != nil {
 		log.Fatal(err)
 	}
 }

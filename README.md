@@ -5,7 +5,7 @@
 
 ## Стек
 
-- Backend: Go 1.26 (`net/http`), pgx, golang-migrate, bcrypt, JWT
+- Backend: Go 1.26 (`net/http`), слои `handler` → `service` → `repository` → `model`, pgx, golang-migrate, bcrypt, JWT
 - Frontend: Vite + React + TypeScript (nginx в Docker)
 - DB: PostgreSQL 16
 - Infra: Docker Compose (db + migrate + api + web)
@@ -111,6 +111,6 @@ go test ./...
 
 ## Что сделано / что не успели
 
-- Сделано: Compose (db/migrate/api/web), миграции + индекс `(user_id, created_at DESC)`, auth (bcrypt+JWT), CRUD guests + поиск `?q=`, UI, unit-тесты.
+- Сделано: Compose (db/migrate/api/web), миграции + индекс `(user_id, created_at DESC)`, auth (bcrypt+JWT), CRUD guests + поиск `?q=`, UI, unit-тесты, слоистая архитектура бэкенда.
 - Не успели / упрощения: нет e2e/интеграционных тестов с Postgres, нет пагинации, поиск через `ILIKE %q%` без trigram.
 - Иначе сделал бы: `pg_trgm` под поиск, reverse-proxy `/api` через nginx, refresh-токены / logout, отдельный `cmd/migrate` без Docker-only сценария.

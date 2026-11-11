@@ -1,33 +1,26 @@
-package auth
+package repository
 
 import (
 	"context"
 	"errors"
+
+	"ovk-test/internal/model"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-var ErrEmailTaken = errors.New("email already taken")
-var ErrUserNotFound = errors.New("user not found")
-
-type User struct {
-	ID           int64
-	Email        string
-	PasswordHash string
-}
-
-type Repo struct {
+type UserRepository struct {
 	pool *pgxpool.Pool
 }
 
-func NewRepo(pool *pgxpool.Pool) *Repo {
-	return &Repo{pool: pool}
+func NewUserRepository(pool *pgxpool.Pool) *UserRepository {
+	return &UserRepository{pool: pool}
 }
 
-func (r *Repo) Create(ctx context.Context, email, passwordHash string) (User, error) {
-	var u User
+func (r *UserRepository) Create(ctx context.Context, email, passwordHash string) (model.User, error) {
+	var u model.User
 	err := r.pool.QueryRow(ctx,
 		`INSERT INTO users (email, password_hash) VALUES ($1, $2) RETURNING id, email, password_hash`,
 		email, passwordHash,
@@ -35,24 +28,24 @@ func (r *Repo) Create(ctx context.Context, email, passwordHash string) (User, er
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			return User{}, ErrEmailTaken
+			return model.User{}, model.ErrEmailTaken
 		}
-		return User{}, err
+		return model.User{}, err
 	}
 	return u, nil
 }
 
-func (r *Repo) ByEmail(ctx context.Context, email string) (User, error) {
-	var u User
+func (r *UserRepository) ByEmail(ctx context.Context, email string) (model.User, error) {
+	var u model.User
 	err := r.pool.QueryRow(ctx,
 		`SELECT id, email, password_hash FROM users WHERE email = $1`,
 		email,
 	).Scan(&u.ID, &u.Email, &u.PasswordHash)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return User{}, ErrUserNotFound
+		return model.User{}, model.ErrUserNotFound
 	}
 	if err != nil {
-		return User{}, err
+		return model.User{}, err
 	}
 	return u, nil
 }

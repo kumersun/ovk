@@ -1,9 +1,11 @@
-package auth
+package service
 
 import (
 	"errors"
 	"testing"
 	"time"
+
+	"ovk-test/internal/model"
 )
 
 func TestTokenManagerIssueAndParse(t *testing.T) {
@@ -32,10 +34,10 @@ func TestTokenManagerRejectsInvalid(t *testing.T) {
 		t.Fatalf("Issue: %v", err)
 	}
 
-	if _, err := tm.ParseUserID("not-a-token"); !errors.Is(err, ErrInvalidToken) {
+	if _, err := tm.ParseUserID("not-a-token"); !errors.Is(err, model.ErrInvalidToken) {
 		t.Fatalf("garbage token: got %v, want ErrInvalidToken", err)
 	}
-	if _, err := other.ParseUserID(token); !errors.Is(err, ErrInvalidToken) {
+	if _, err := other.ParseUserID(token); !errors.Is(err, model.ErrInvalidToken) {
 		t.Fatalf("wrong secret: got %v, want ErrInvalidToken", err)
 	}
 }

@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"ovk-test/internal/httpx"
+	"ovk-test/internal/httputil"
 )
 
 type contextKey string
@@ -21,17 +21,17 @@ func Auth(tokens TokenParser) func(http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			header := r.Header.Get("Authorization")
 			if header == "" || !strings.HasPrefix(header, "Bearer ") {
-				httpx.WriteError(w, http.StatusUnauthorized, "unauthorized")
+				httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 				return
 			}
 			token := strings.TrimSpace(strings.TrimPrefix(header, "Bearer "))
 			if token == "" {
-				httpx.WriteError(w, http.StatusUnauthorized, "unauthorized")
+				httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 				return
 			}
 			userID, err := tokens.ParseUserID(token)
 			if err != nil {
-				httpx.WriteError(w, http.StatusUnauthorized, "unauthorized")
+				httputil.WriteError(w, http.StatusUnauthorized, "unauthorized")
 				return
 			}
 			ctx := context.WithValue(r.Context(), userIDKey, userID)

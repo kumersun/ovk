@@ -1,4 +1,4 @@
-package guest
+package model
 
 import "time"
 
@@ -14,7 +14,7 @@ type Guest struct {
 	UpdatedAt  time.Time `json:"updated_at"`
 }
 
-type UpsertRequest struct {
+type GuestInput struct {
 	FullName   string `json:"full_name"`
 	Phone      string `json:"phone"`
 	RoomNumber string `json:"room_number"`

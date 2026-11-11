@@ -1,4 +1,4 @@
-package guest
+package repository
 
 import (
 	"context"
@@ -6,21 +6,21 @@ import (
 	"strings"
 	"time"
 
+	"ovk-test/internal/model"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-var ErrNotFound = errors.New("guest not found")
-
-type Repo struct {
+type GuestRepository struct {
 	pool *pgxpool.Pool
 }
 
-func NewRepo(pool *pgxpool.Pool) *Repo {
-	return &Repo{pool: pool}
+func NewGuestRepository(pool *pgxpool.Pool) *GuestRepository {
+	return &GuestRepository{pool: pool}
 }
 
-func (r *Repo) List(ctx context.Context, userID int64, q string) ([]Guest, error) {
+func (r *GuestRepository) List(ctx context.Context, userID int64, q string) ([]model.Guest, error) {
 	q = strings.TrimSpace(q)
 	const base = `
 SELECT id, full_name, phone, room_number,
@@ -45,7 +45,7 @@ ORDER BY created_at DESC`, userID, pattern)
 	}
 	defer rows.Close()
 
-	out := make([]Guest, 0)
+	out := make([]model.Guest, 0)
 	for rows.Next() {
 		g, scanErr := scanGuest(rows)
 		if scanErr != nil {
@@ -56,7 +56,7 @@ ORDER BY created_at DESC`, userID, pattern)
 	return out, rows.Err()
 }
 
-func (r *Repo) ByID(ctx context.Context, userID, id int64) (Guest, error) {
+func (r *GuestRepository) ByID(ctx context.Context, userID, id int64) (model.Guest, error) {
 	row := r.pool.QueryRow(ctx, `
 SELECT id, full_name, phone, room_number,
        check_in::text, check_out::text, note, created_at, updated_at
@@ -64,12 +64,12 @@ FROM guests
 WHERE id = $1 AND user_id = $2`, id, userID)
 	g, err := scanGuest(row)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Guest{}, ErrNotFound
+		return model.Guest{}, model.ErrGuestNotFound
 	}
 	return g, err
 }
 
-func (r *Repo) Create(ctx context.Context, userID int64, in UpsertRequest) (Guest, error) {
+func (r *GuestRepository) Create(ctx context.Context, userID int64, in model.GuestInput) (model.Guest, error) {
 	row := r.pool.QueryRow(ctx, `
 INSERT INTO guests (user_id, full_name, phone, room_number, check_in, check_out, note)
 VALUES ($1, $2, $3, $4, $5::date, $6::date, $7)
@@ -80,7 +80,7 @@ RETURNING id, full_name, phone, room_number,
 	return scanGuest(row)
 }
 
-func (r *Repo) Update(ctx context.Context, userID, id int64, in UpsertRequest) (Guest, error) {
+func (r *GuestRepository) Update(ctx context.Context, userID, id int64, in model.GuestInput) (model.Guest, error) {
 	row := r.pool.QueryRow(ctx, `
 UPDATE guests
 SET full_name = $3,
@@ -97,18 +97,18 @@ RETURNING id, full_name, phone, room_number,
 	)
 	g, err := scanGuest(row)
 	if errors.Is(err, pgx.ErrNoRows) {
-		return Guest{}, ErrNotFound
+		return model.Guest{}, model.ErrGuestNotFound
 	}
 	return g, err
 }
 
-func (r *Repo) Delete(ctx context.Context, userID, id int64) error {
+func (r *GuestRepository) Delete(ctx context.Context, userID, id int64) error {
 	tag, err := r.pool.Exec(ctx, `DELETE FROM guests WHERE id = $1 AND user_id = $2`, id, userID)
 	if err != nil {
 		return err
 	}
 	if tag.RowsAffected() == 0 {
-		return ErrNotFound
+		return model.ErrGuestNotFound
 	}
 	return nil
 }
@@ -117,15 +117,15 @@ type scannable interface {
 	Scan(dest ...any) error
 }
 
-func scanGuest(row scannable) (Guest, error) {
-	var g Guest
+func scanGuest(row scannable) (model.Guest, error) {
+	var g model.Guest
 	var created, updated time.Time
 	err := row.Scan(
 		&g.ID, &g.FullName, &g.Phone, &g.RoomNumber,
 		&g.CheckIn, &g.CheckOut, &g.Note, &created, &updated,
 	)
 	if err != nil {
-		return Guest{}, err
+		return model.Guest{}, err
 	}
 	g.CreatedAt = created
 	g.UpdatedAt = updated
